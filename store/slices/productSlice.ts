@@ -1,7 +1,6 @@
-import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { productService } from '@/lib/api';
 
-// 1. Definisikan Interface Product
 export interface Product {
   id: number;
   title: string;
@@ -10,12 +9,13 @@ export interface Product {
   thumbnail: string;
   category: string;
   stock: number;
+  rating?: number;
 }
 
-// 2. Definisikan State
 interface ProductState {
-  items: Product[];       // Untuk List
-  selectedProduct: Product | null; // Untuk Detail & Edit
+  items: Product[];
+  categories: string[];
+  selectedProduct: Product | null;
   total: number;
   loading: boolean;
   error: string | null;
@@ -23,27 +23,35 @@ interface ProductState {
 
 const initialState: ProductState = {
   items: [],
+  categories: [],
   selectedProduct: null,
   total: 0,
   loading: false,
   error: null,
 };
 
-// --- 3. ASYNC THUNKS (Logic API) ---
-
-// Fetch semua produk atau Search
 export const fetchProducts = createAsyncThunk(
   'products/fetchProducts',
-  async (search: string = "", { rejectWithValue }) => {
+  async (params: { search?: string; category?: string; sortBy?: string; order?: string }, { rejectWithValue }) => {
     try {
-      return await productService.getProducts(search);
+      return await productService.getProducts(params);
     } catch (error: any) {
       return rejectWithValue(error.message);
     }
   }
 );
 
-// Fetch satu produk berdasarkan ID
+export const fetchCategories = createAsyncThunk(
+  'products/fetchCategories',
+  async (_, { rejectWithValue }) => {
+    try {
+      return await productService.getCategoryList();
+    } catch (error: any) {
+      return rejectWithValue(error.message);
+    }
+  }
+);
+
 export const fetchProductById = createAsyncThunk(
   'products/fetchProductById',
   async (id: string, { rejectWithValue }) => {
@@ -55,7 +63,6 @@ export const fetchProductById = createAsyncThunk(
   }
 );
 
-// Add Product
 export const addProduct = createAsyncThunk(
   'products/addProduct',
   async (productData: any, { rejectWithValue }) => {
@@ -67,7 +74,6 @@ export const addProduct = createAsyncThunk(
   }
 );
 
-// Update Product
 export const updateProduct = createAsyncThunk(
   'products/updateProduct',
   async ({ id, data }: { id: number; data: any }, { rejectWithValue }) => {
@@ -79,7 +85,6 @@ export const updateProduct = createAsyncThunk(
   }
 );
 
-// Delete Product
 export const deleteProduct = createAsyncThunk(
   'products/deleteProduct',
   async (id: number, { rejectWithValue }) => {
@@ -92,61 +97,47 @@ export const deleteProduct = createAsyncThunk(
   }
 );
 
-// --- 4. SLICE ---
-
 const productSlice = createSlice({
   name: 'products',
   initialState,
   reducers: {
-    // Reducer untuk membersihkan selectedProduct saat user meninggalkan halaman
     clearSelectedProduct: (state) => {
       state.selectedProduct = null;
     }
   },
   extraReducers: (builder) => {
     builder
-      // --- Fetch Products ---
       .addCase(fetchProducts.pending, (state) => {
         state.loading = true;
         state.error = null;
       })
       .addCase(fetchProducts.fulfilled, (state, action) => {
         state.loading = false;
-        state.items = action.payload.products;
-        state.total = action.payload.total;
+        state.items = action.payload.products || []; 
+        state.total = action.payload.total || 0;
       })
       .addCase(fetchProducts.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload as string;
+        state.items = [];
       })
-
-      // --- Fetch Product By ID ---
-      .addCase(fetchProductById.pending, (state) => {
-        state.loading = true;
-        state.selectedProduct = null;
+      .addCase(fetchCategories.fulfilled, (state, action) => {
+        state.categories = action.payload;
       })
       .addCase(fetchProductById.fulfilled, (state, action) => {
         state.loading = false;
         state.selectedProduct = action.payload;
       })
-
-      // --- Add Product ---
       .addCase(addProduct.fulfilled, (state, action) => {
-        // Simulasi: tambahkan produk baru ke urutan paling atas di list
         state.items = [action.payload, ...state.items];
       })
-
-      // --- Update Product ---
       .addCase(updateProduct.fulfilled, (state, action) => {
-        // Cari produk di list dan update datanya secara lokal
         const index = state.items.findIndex((p) => p.id === action.payload.id);
         if (index !== -1) {
           state.items[index] = action.payload;
         }
         state.selectedProduct = action.payload;
       })
-
-      // --- Delete Product ---
       .addCase(deleteProduct.fulfilled, (state, action) => {
         state.items = state.items.filter((p) => p.id !== action.payload);
       });

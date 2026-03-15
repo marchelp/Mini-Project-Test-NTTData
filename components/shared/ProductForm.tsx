@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Product } from "@/store/slices/productSlice";
 
 interface ProductFormProps {
@@ -12,24 +12,12 @@ interface ProductFormProps {
 
 export default function ProductForm({ initialData, onSubmit, loading, title }: ProductFormProps) {
   const [formData, setFormData] = useState({
-    title: "",
-    price: 0,
-    description: "",
-    category: "",
-    stock: 0,
-  });
-
-  useEffect(() => {
-    if (initialData) {
-      setFormData({
-        title: initialData.title,
-        price: initialData.price,
-        description: initialData.description,
-        category: initialData.category,
-        stock: initialData.stock,
-      });
-    }
-  }, [initialData]);
+  title: initialData?.title || "",
+  price: initialData?.price || 0,
+  description: initialData?.description || "",
+  category: initialData?.category || "",
+  stock: initialData?.stock || 0,
+});
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

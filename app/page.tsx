@@ -10,7 +10,6 @@ export default function RootPage() {
   const { isAuthenticated } = useSelector((state: RootState) => state.auth);
 
   useEffect(() => {
-    // Cek status autentikasi
     if (isAuthenticated) {
       router.push("/dashboard");
     } else {

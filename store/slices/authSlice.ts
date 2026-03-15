@@ -1,5 +1,5 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
-import { authService } from '@/lib/api'; // Import service
+import { authService } from '@/lib/api';
 
 interface User {
   id: number;
@@ -18,10 +18,26 @@ interface AuthState {
   error: string | null;
 }
 
+const getInitialAuth = (): { user: User | null; token: string | null } => {
+  if (typeof window !== "undefined") {
+    const savedToken = localStorage.getItem("token");
+    const savedUser = localStorage.getItem("user");
+    if (savedToken && savedUser) {
+      return { 
+        token: savedToken, 
+        user: JSON.parse(savedUser) 
+      };
+    }
+  }
+  return { user: null, token: null };
+};
+
+const { user, token } = getInitialAuth();
+
 const initialState: AuthState = {
-  user: null,
-  token: null,
-  isAuthenticated: false,
+  user: user,
+  token: token,
+  isAuthenticated: !!token,
   loading: false,
   error: null,
 };
@@ -32,6 +48,7 @@ export const loginUser = createAsyncThunk(
     try {
       const data = await authService.login(credentials);
       localStorage.setItem("token", data.accessToken);
+      localStorage.setItem("user", JSON.stringify(data));
       return data as User;
     } catch (error: any) {
       return rejectWithValue(error.message);
@@ -48,6 +65,7 @@ const authSlice = createSlice({
       state.token = null;
       state.isAuthenticated = false;
       localStorage.removeItem("token");
+      localStorage.removeItem("user");
     },
   },
   extraReducers: (builder) => {

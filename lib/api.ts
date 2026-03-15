@@ -14,21 +14,42 @@ export const authService = {
 };
 
 export const productService = {
-  getProducts: async (search: string = "") => {
-    const url = search 
-      ? `${BASE_URL}/products/search?q=${search}`
-      : `${BASE_URL}/products`;
+  getProducts: async ({ search = "", category = "", sortBy = "title", order = "asc" }) => {
+    let url = "";
+
+    if (category) {
+      url = `${BASE_URL}/products/category/${category}`;
+    } else if (search) {
+      url = `${BASE_URL}/products/search?q=${search}`;
+    } else {
+      url = `${BASE_URL}/products`;
+    }
+
+    const separator = url.includes("?") ? "&" : "?";
+    url += `${separator}sortBy=${sortBy}&order=${order}`;
+
     const res = await fetch(url);
     const data = await res.json();
     if (!res.ok) throw new Error("Failed to fetch products");
     return data;
   },
 
+  getCategoryList: async () => {
+    const res = await fetch(`${BASE_URL}/products/category-list`);
+    if (!res.ok) throw new Error("Failed to fetch categories");
+    return res.json();
+  },
+
+  getProductsByCategory: async (category: string) => {
+    const res = await fetch(`${BASE_URL}/products/category/${category}`);
+    if (!res.ok) throw new Error("Failed to fetch products by category");
+    return res.json();
+  },
+
   getProductById: async (id: string) => {
     const res = await fetch(`${BASE_URL}/products/${id}`);
-    const data = await res.json();
     if (!res.ok) throw new Error("Failed to fetch product detail");
-    return data;
+    return res.json();
   },
 
   addProduct: async (productData: any) => {
@@ -51,8 +72,7 @@ export const productService = {
 
   deleteProduct: async (id: number) => {
     const res = await fetch(`${BASE_URL}/products/${id}`, { method: "DELETE" });
-    const data = await res.json();
     if (!res.ok) throw new Error("Failed to delete product");
-    return data;
+    return res.json();
   },
 };

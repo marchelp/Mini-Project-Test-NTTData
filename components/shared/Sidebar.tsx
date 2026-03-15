@@ -17,7 +17,7 @@ export default function Sidebar() {
 
   return (
     <aside className="w-64 bg-slate-900 text-white h-screen flex flex-col p-4">
-      <h1 className="text-xl font-bold mb-8 px-2 text-blue-400">Mini Project</h1>
+      <h1 className="text-xl font-bold mb-8 px-2 text-blue-400">Admin Panel</h1>
       
       <nav className="flex-1 space-y-2">
         {menuItems.map((item) => (
